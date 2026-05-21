@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabla Periódica Interactiva</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0e1a;
+  --bg2:#111827;
+  --bg3:#1a2235;
+  --text:#e8edf7;
+  --muted:#8896b3;
+  --border:#2a3550;
+  --accent:#4fc3f7;
+  --accent2:#81c784;
+  
+  --c-nomet:#1a4a6e;
+  --c-nomet-b:#4fc3f7;
+  --c-metal:#4a2020;
+  --c-metal-b:#ef9a9a;
+  --c-semim:#1a3a1a;
+  --c-semim-b:#81c784;
+  --c-gasno:#3a2a4a;
+  --c-gasno-b:#ce93d8;
+  --c-haloge:#4a3a10;
+  --c-haloge-b:#fff176;
+  --c-alcali:#4a2a10;
+  --c-alcali-b:#ffb74d;
+  --c-alcalt:#3a3010;
+  --c-alcalt-b:#ffd54f;
+  --c-transi:#1e3a4a;
+  --c-transi-b:#4dd0e1;
+  --c-lanter:#2a1a4a;
+  --c-lanter-b:#b39ddb;
+  --c-actini:#4a1a2a;
+  --c-actini-b:#f48fb1;
+  --c-posmet:#103a20;
+  --c-posmet-b:#69f0ae;
+}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;overflow-x:auto}
+
+header{padding:20px 24px 10px;display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--border)}
+.logo-text{font-family:'Space Mono',monospace;font-size:20px;font-weight:700;color:var(--accent);letter-spacing:-1px}
+.logo-text span{color:var(--text)}
+header p{color:var(--muted);font-size:13px}
+
+.layout{display:flex;gap:0;height:calc(100vh - 65px)}
+
+.table-panel{flex:1;overflow:auto;padding:16px 12px 24px;min-width:0}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;padding:0 4px}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.leg-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+.period-table{display:grid;grid-template-columns:repeat(18,minmax(38px,1fr));gap:2px;min-width:700px}
+
+.cell{
+  aspect-ratio:1;border-radius:4px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border:1px solid transparent;transition:all .15s;position:relative;
+  padding:2px;
+}
+.cell:hover{transform:scale(1.12);z-index:10;border-color:white!important}
+.cell.active{border-color:white!important;box-shadow:0 0 0 2px white}
+.cell .num{font-size:8px;color:rgba(255,255,255,.6);line-height:1;align-self:flex-start;padding-left:2px;font-family:'Space Mono',monospace}
+.cell .sym{font-size:14px;font-weight:700;line-height:1.1}
+.cell .nam{font-size:7px;opacity:.75;text-align:center;line-height:1;margin-top:1px;overflow:hidden;width:100%;text-align:center}
+.cell.empty{cursor:default;background:transparent!important;border:none!important}
+.cell.lanthanide-ref,.cell.actinide-ref{font-size:8px;color:var(--muted);border:1px dashed var(--border);border-radius:4px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:default}
+.sep-row{grid-column:1/-1;height:8px}
+.series-label{grid-column:1/3;display:flex;align-items:center;justify-content:flex-end;padding-right:4px;font-size:9px;color:var(--muted);font-style:italic}
+
+/* category colors */
+.c-alcali{background:var(--c-alcali);border-color:var(--c-alcali-b)33;color:var(--c-alcali-b)}
+.c-alcalt{background:var(--c-alcalt);border-color:var(--c-alcalt-b)33;color:var(--c-alcalt-b)}
+.c-transi{background:var(--c-transi);border-color:var(--c-transi-b)33;color:var(--c-transi-b)}
+.c-posmet{background:var(--c-posmet);border-color:var(--c-posmet-b)33;color:var(--c-posmet-b)}
+.c-semim{background:var(--c-semim);border-color:var(--c-semim-b)33;color:var(--c-semim-b)}
+.c-nomet{background:var(--c-nomet);border-color:var(--c-nomet-b)33;color:var(--c-nomet-b)}
+.c-haloge{background:var(--c-haloge);border-color:var(--c-haloge-b)33;color:var(--c-haloge-b)}
+.c-gasno{background:var(--c-gasno);border-color:var(--c-gasno-b)33;color:var(--c-gasno-b)}
+.c-lanter{background:var(--c-lanter);border-color:var(--c-lanter-b)33;color:var(--c-lanter-b)}
+.c-actini{background:var(--c-actini);border-color:var(--c-actini-b)33;color:var(--c-actini-b)}
+
+/* Info panel */
+.info-panel{width:360px;flex-shrink:0;background:var(--bg2);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+.info-placeholder{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);padding:32px;text-align:center}
+.info-placeholder .big-sym{font-size:80px;opacity:.07;font-family:'Space Mono',monospace;font-weight:700;line-height:1}
+.info-placeholder p{font-size:14px;line-height:1.6}
+
+.info-content{display:none;flex-direction:column;height:100%}
+.info-content.show{display:flex}
+
+.info-header{padding:20px 20px 16px;border-bottom:1px solid var(--border)}
+.elem-hero{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.elem-big-sym{
+  width:72px;height:72px;border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:'Space Mono',monospace;flex-shrink:0;
+}
+.elem-big-sym .bnum{font-size:11px;opacity:.7;align-self:flex-start;padding:4px 0 0 6px}
+.elem-big-sym .bsym{font-size:30px;font-weight:700;line-height:1}
+.elem-big-sym .bmass{font-size:9px;opacity:.7;margin-top:2px}
+.elem-name{font-size:22px;font-weight:600;line-height:1}
+.elem-cat{font-size:12px;color:var(--muted);margin-top:2px}
+.elem-desc{font-size:13px;color:var(--muted);line-height:1.6}
+
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 20px;border-bottom:1px solid var(--border)}
+.stat-card{background:var(--bg3);border-radius:8px;padding:10px 12px}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.stat-val{font-size:15px;font-weight:600;font-family:'Space Mono',monospace}
+
+.atom-section{padding:16px 20px;border-bottom:1px solid var(--border)}
+.section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px}
+
+.atom-canvas-wrap{position:relative;width:100%;padding-bottom:70%;overflow:hidden;border-radius:12px;background:#060b18}
+#atomCanvas{position:absolute;top:0;left:0;width:100%;height:100%}
+
+.shells-info{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.shell-badge{font-size:11px;background:var(--bg3);border:1px solid var(--border);padding:4px 10px;border-radius:999px;font-family:'Space Mono',monospace}
+
+.config-section{padding:14px 20px;border-bottom:1px solid var(--border)}
+.config-text{font-family:'Space Mono',monospace;font-size:12px;color:var(--accent);background:var(--bg3);padding:10px 12px;border-radius:8px;word-break:break-all;line-height:1.6}
+
+.props-section{padding:14px 20px}
+.prop-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)3a;font-size:13px}
+.prop-row:last-child{border-bottom:none}
+.prop-key{color:var(--muted)}
+.prop-val{font-weight:500;font-family:'Space Mono',monospace;font-size:12px}
+
+@media(max-width:900px){
+  .layout{flex-direction:column;height:auto}
+  .info-panel{width:100%;border-left:none;border-top:1px solid var(--border)}
+  .atom-canvas-wrap{padding-bottom:55%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="logo-text">Tabla <span>Periódica</span></div>
+    <p>Hacé clic en cualquier elemento para explorar su átomo</p>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="table-panel">
+    <div class="legend" id="legend"></div>
+    <div class="period-table" id="periodicTable"></div>
+  </div>
+  <div class="info-panel" id="infoPanel">
+    <div class="info-placeholder" id="placeholder">
+      <div class="big-sym">H</div>
+      <p>Seleccioná un elemento de la tabla para ver su estructura atómica e información detallada.</p>
+    </div>
+    <div class="info-content" id="infoContent">
+      <div class="info-header">
+        <div class="elem-hero">
+          <div class="elem-big-sym" id="iBigCard">
+            <span class="bnum" id="iNum"></span>
+            <span class="bsym" id="iSym"></span>
+            <span class="bmass" id="iMass"></span>
+          </div>
+          <div>
+            <div class="elem-name" id="iName"></div>
+            <div class="elem-cat" id="iCat"></div>
+          </div>
+        </div>
+        <div class="elem-desc" id="iDesc"></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Protones</div><div class="stat-val" id="sProton"></div></div>
+        <div class="stat-card"><div class="stat-label">Neutrones</div><div class="stat-val" id="sNeutron"></div></div>
+        <div class="stat-card"><div class="stat-label">Electrones</div><div class="stat-val" id="sElectron"></div></div>
+        <div class="stat-card"><div class="stat-label">Masa atómica</div><div class="stat-val" id="sMass"></div></div>
+      </div>
+      <div class="atom-section">
+        <div class="section-title">Modelo atómico</div>
+        <div class="atom-canvas-wrap">
+          <canvas id="atomCanvas"></canvas>
+        </div>
+        <div class="shells-info" id="shellsInfo"></div>
+      </div>
+      <div class="config-section">
+        <div class="section-title">Configuración electrónica</div>
+        <div class="config-text" id="iConfig"></div>
+      </div>
+      <div class="props-section">
+        <div class="section-title">Propiedades</div>
+        <div id="propsList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = {
+  'alcali':   {label:'Metal alcalino',    cls:'c-alcali'},
+  'alcalt':   {label:'Metal alcalinotérreo', cls:'c-alcalt'},
+  'transi':   {label:'Metal de transición',cls:'c-transi'},
+  'posmet':   {label:'Metal post-transición',cls:'c-posmet'},
+  'semim':    {label:'Semimetal',         cls:'c-semim'},
+  'nomet':    {label:'No metal',          cls:'c-nomet'},
+  'haloge':   {label:'Halógeno',          cls:'c-haloge'},
+  'gasno':    {label:'Gas noble',         cls:'c-gasno'},
+  'lanter':   {label:'Lantánido',         cls:'c-lanter'},
+  'actini':   {label:'Actínido',          cls:'c-actini'},
+};
+
+const ELEMENTS = [
+  {z:1,sym:'H',name:'Hidrógeno',mass:1.008,cat:'nomet',per:1,grp:1,shells:[1],config:'1s¹',state:'Gas',desc:'El elemento más abundante del universo. Componente del agua y base de la química orgánica.',ename:'Hydrogen',temp:'−253°C',disc:'1766'},
+  {z:2,sym:'He',name:'Helio',mass:4.003,cat:'gasno',per:1,grp:18,shells:[2],config:'1s²',state:'Gas',desc:'Gas noble inerte, el segundo elemento más abundante del universo. Se usa en globos y como refrigerante.',ename:'Helium',temp:'−269°C',disc:'1895'},
+  {z:3,sym:'Li',name:'Litio',mass:6.941,cat:'alcali',per:2,grp:1,shells:[2,1],config:'[He] 2s¹',state:'Sólido',desc:'Metal alcalino blando, el menos denso. Ampliamente usado en baterías recargables.',ename:'Lithium',temp:'180°C',disc:'1817'},
+  {z:4,sym:'Be',name:'Berilio',mass:9.012,cat:'alcalt',per:2,grp:2,shells:[2,2],config:'[He] 2s²',state:'Sólido',desc:'Metal ligero y duro, muy tóxico. Usado en aleaciones y en ventanas de rayos X.',ename:'Beryllium',temp:'1287°C',disc:'1798'},
+  {z:5,sym:'B',name:'Boro',mass:10.81,cat:'semim',per:2,grp:13,shells:[2,3],config:'[He] 2s² 2p¹',state:'Sólido',desc:'Semimetal esencial en materiales cerámicos, vidrio borosilicato y como dopante en semiconductores.',ename:'Boron',temp:'2075°C',disc:'1808'},
+  {z:6,sym:'C',name:'Carbono',mass:12.011,cat:'nomet',per:2,grp:14,shells:[2,4],config:'[He] 2s² 2p²',state:'Sólido',desc:'Base de toda la vida orgánica. Existe como grafito, diamante y grafeno según su estructura.',ename:'Carbon',temp:'3550°C',disc:'Antigüedad'},
+  {z:7,sym:'N',name:'Nitrógeno',mass:14.007,cat:'nomet',per:2,grp:15,shells:[2,5],config:'[He] 2s² 2p³',state:'Gas',desc:'Compone el 78% de la atmósfera terrestre. Esencial en aminoácidos y ácidos nucleicos.',ename:'Nitrogen',temp:'−196°C',disc:'1772'},
+  {z:8,sym:'O',name:'Oxígeno',mass:15.999,cat:'nomet',per:2,grp:16,shells:[2,6],config:'[He] 2s² 2p⁴',state:'Gas',desc:'Esencial para la respiración y la combustión. El tercer elemento más abundante del universo.',ename:'Oxygen',temp:'−183°C',disc:'1774'},
+  {z:9,sym:'F',name:'Flúor',mass:18.998,cat:'haloge',per:2,grp:17,shells:[2,7],config:'[He] 2s² 2p⁵',state:'Gas',desc:'El elemento más electronegativo y reactivo. Corroe casi todos los materiales.',ename:'Fluorine',temp:'−188°C',disc:'1886'},
+  {z:10,sym:'Ne',name:'Neón',mass:20.180,cat:'gasno',per:2,grp:18,shells:[2,8],config:'[He] 2s² 2p⁶',state:'Gas',desc:'Gas noble usado en letreros luminosos y láseres. Completamente inerte.',ename:'Neon',temp:'−246°C',disc:'1898'},
+  {z:11,sym:'Na',name:'Sodio',mass:22.990,cat:'alcali',per:3,grp:1,shells:[2,8,1],config:'[Ne] 3s¹',state:'Sólido',desc:'Metal blando y reactivo. El cloruro de sodio (sal) es vital para la vida.',ename:'Sodium',temp:'98°C',disc:'1807'},
+  {z:12,sym:'Mg',name:'Magnesio',mass:24.305,cat:'alcalt',per:3,grp:2,shells:[2,8,2],config:'[Ne] 3s²',state:'Sólido',desc:'Metal ligero estructural. Clave en la clorofila y en aleaciones de aluminio.',ename:'Magnesium',temp:'650°C',disc:'1755'},
+  {z:13,sym:'Al',name:'Aluminio',mass:26.982,cat:'posmet',per:3,grp:13,shells:[2,8,3],config:'[Ne] 3s² 3p¹',state:'Sólido',desc:'El metal más abundante en la corteza terrestre. Ligero, resistente y 100% reciclable.',ename:'Aluminium',temp:'660°C',disc:'1825'},
+  {z:14,sym:'Si',name:'Silicio',mass:28.086,cat:'semim',per:3,grp:14,shells:[2,8,4],config:'[Ne] 3s² 3p²',state:'Sólido',desc:'Base de la industria de semiconductores y chips. El segundo elemento más abundante de la corteza terrestre.',ename:'Silicon',temp:'1414°C',disc:'1824'},
+  {z:15,sym:'P',name:'Fósforo',mass:30.974,cat:'nomet',per:3,grp:15,shells:[2,8,5],config:'[Ne] 3s² 3p³',state:'Sólido',desc:'Esencial en el ADN y en el ATP energético. Usado en fertilizantes y fósforos.',ename:'Phosphorus',temp:'44°C',disc:'1669'},
+  {z:16,sym:'S',name:'Azufre',mass:32.065,cat:'nomet',per:3,grp:16,shells:[2,8,6],config:'[Ne] 3s² 3p⁴',state:'Sólido',desc:'No metal amarillo. Componente de aminoácidos y usado en la fabricación de ácido sulfúrico.',ename:'Sulfur',temp:'113°C',disc:'Antigüedad'},
+  {z:17,sym:'Cl',name:'Cloro',mass:35.453,cat:'haloge',per:3,grp:17,shells:[2,8,7],config:'[Ne] 3s² 3p⁵',state:'Gas',desc:'Halógeno desinfectante. Usado en agua potable y producción de PVC.',ename:'Chlorine',temp:'−34°C',disc:'1774'},
+  {z:18,sym:'Ar',name:'Argón',mass:39.948,cat:'gasno',per:3,grp:18,shells:[2,8,8],config:'[Ne] 3s² 3p⁶',state:'Gas',desc:'El gas noble más común en la atmósfera (0.93%). Usado como gas inerte en soldadura.',ename:'Argon',temp:'−186°C',disc:'1894'},
+  {z:19,sym:'K',name:'Potasio',mass:39.098,cat:'alcali',per:4,grp:1,shells:[2,8,8,1],config:'[Ar] 4s¹',state:'Sólido',desc:'Vital para el funcionamiento nervioso y muscular. Ampliamente usado en fertilizantes.',ename:'Potassium',temp:'64°C',disc:'1807'},
+  {z:20,sym:'Ca',name:'Calcio',mass:40.078,cat:'alcalt',per:4,grp:2,shells:[2,8,8,2],config:'[Ar] 4s²',state:'Sólido',desc:'El mineral más abundante en el cuerpo humano. Forma huesos, dientes y conchas marinas.',ename:'Calcium',temp:'842°C',disc:'1808'},
+  {z:21,sym:'Sc',name:'Escandio',mass:44.956,cat:'transi',per:4,grp:3,shells:[2,8,9,2],config:'[Ar] 3d¹ 4s²',state:'Sólido',desc:'Metal de transición ligero. Usado en aleaciones aeroespaciales.',ename:'Scandium',temp:'1541°C',disc:'1879'},
+  {z:22,sym:'Ti',name:'Titanio',mass:47.867,cat:'transi',per:4,grp:4,shells:[2,8,10,2],config:'[Ar] 3d² 4s²',state:'Sólido',desc:'Metal de alta resistencia y bajo peso. Usado en implantes médicos y aviación.',ename:'Titanium',temp:'1668°C',disc:'1791'},
+  {z:23,sym:'V',name:'Vanadio',mass:50.942,cat:'transi',per:4,grp:5,shells:[2,8,11,2],config:'[Ar] 3d³ 4s²',state:'Sólido',desc:'Usado en aceros de alta resistencia y baterías de flujo de vanadio.',ename:'Vanadium',temp:'1910°C',disc:'1801'},
+  {z:24,sym:'Cr',name:'Cromo',mass:51.996,cat:'transi',per:4,grp:6,shells:[2,8,13,1],config:'[Ar] 3d⁵ 4s¹',state:'Sólido',desc:'Metal duro y brillante. Base del acero inoxidable y los recubrimientos cromados.',ename:'Chromium',temp:'1907°C',disc:'1797'},
+  {z:25,sym:'Mn',name:'Manganeso',mass:54.938,cat:'transi',per:4,grp:7,shells:[2,8,13,2],config:'[Ar] 3d⁵ 4s²',state:'Sólido',desc:'Esencial en la producción de acero y en la fotosíntesis de las plantas.',ename:'Manganese',temp:'1246°C',disc:'1774'},
+  {z:26,sym:'Fe',name:'Hierro',mass:55.845,cat:'transi',per:4,grp:8,shells:[2,8,14,2],config:'[Ar] 3d⁶ 4s²',state:'Sólido',desc:'El metal más usado en la historia humana. Base del acero y componente de la hemoglobina.',ename:'Iron',temp:'1538°C',disc:'Antigüedad'},
+  {z:27,sym:'Co',name:'Cobalto',mass:58.933,cat:'transi',per:4,grp:9,shells:[2,8,15,2],config:'[Ar] 3d⁷ 4s²',state:'Sólido',desc:'Usado en baterías de iones de litio, pigmentos azules y superaleaciones.',ename:'Cobalt',temp:'1495°C',disc:'1735'},
+  {z:28,sym:'Ni',name:'Níquel',mass:58.693,cat:'transi',per:4,grp:10,shells:[2,8,16,2],config:'[Ar] 3d⁸ 4s²',state:'Sólido',desc:'Resistente a la corrosión. Usado en acero inoxidable, monedas y baterías.',ename:'Nickel',temp:'1455°C',disc:'1751'},
+  {z:29,sym:'Cu',name:'Cobre',mass:63.546,cat:'transi',per:4,grp:11,shells:[2,8,18,1],config:'[Ar] 3d¹⁰ 4s¹',state:'Sólido',desc:'Excelente conductor eléctrico y térmico. Usado en cables, monedas y tuberías.',ename:'Copper',temp:'1085°C',disc:'Antigüedad'},
+  {z:30,sym:'Zn',name:'Zinc',mass:65.38,cat:'transi',per:4,grp:12,shells:[2,8,18,2],config:'[Ar] 3d¹⁰ 4s²',state:'Sólido',desc:'Usado para galvanizar el acero. Esencial para el sistema inmune y enzimas.',ename:'Zinc',temp:'420°C',disc:'1746'},
+  {z:31,sym:'Ga',name:'Galio',mass:69.723,cat:'posmet',per:4,grp:13,shells:[2,8,18,3],config:'[Ar] 3d¹⁰ 4s² 4p¹',state:'Sólido',desc:'Metal que se derrite en la mano (~30°C). Usado en LEDs y paneles solares.',ename:'Gallium',temp:'30°C',disc:'1875'},
+  {z:32,sym:'Ge',name:'Germanio',mass:72.630,cat:'semim',per:4,grp:14,shells:[2,8,18,4],config:'[Ar] 3d¹⁰ 4s² 4p²',state:'Sólido',desc:'Semiconductor clave en la electrónica moderna y en fibras ópticas.',ename:'Germanium',temp:'938°C',disc:'1886'},
+  {z:33,sym:'As',name:'Arsénico',mass:74.922,cat:'semim',per:4,grp:15,shells:[2,8,18,5],config:'[Ar] 3d¹⁰ 4s² 4p³',state:'Sólido',desc:'Semimetal tóxico. Usado en semiconductores, pesticidas y tratamiento de madera.',ename:'Arsenic',temp:'887°C',disc:'Siglo XIII'},
+  {z:34,sym:'Se',name:'Selenio',mass:78.971,cat:'nomet',per:4,grp:16,shells:[2,8,18,6],config:'[Ar] 3d¹⁰ 4s² 4p⁴',state:'Sólido',desc:'Oligoelemento esencial. Usado en fotocopiadoras, células solares y vidrio rojo.',ename:'Selenium',temp:'221°C',disc:'1817'},
+  {z:35,sym:'Br',name:'Bromo',mass:79.904,cat:'haloge',per:4,grp:17,shells:[2,8,18,7],config:'[Ar] 3d¹⁰ 4s² 4p⁵',state:'Líquido',desc:'Uno de los dos elementos líquidos a temperatura ambiente. Usado en retardadores de llama.',ename:'Bromine',temp:'59°C',disc:'1826'},
+  {z:36,sym:'Kr',name:'Kriptón',mass:83.798,cat:'gasno',per:4,grp:18,shells:[2,8,18,8],config:'[Ar] 3d¹⁰ 4s² 4p⁶',state:'Gas',desc:'Gas noble usado en láseres de kriptón y lámparas de flash fotográfico.',ename:'Krypton',temp:'−153°C',disc:'1898'},
+  {z:37,sym:'Rb',name:'Rubidio',mass:85.468,cat:'alcali',per:5,grp:1,shells:[2,8,18,8,1],config:'[Kr] 5s¹',state:'Sólido',desc:'Metal alcalino muy reactivo. Usado en relojes atómicos y vapor de rubidio.',ename:'Rubidium',temp:'39°C',disc:'1861'},
+  {z:38,sym:'Sr',name:'Estroncio',mass:87.62,cat:'alcalt',per:5,grp:2,shells:[2,8,18,8,2],config:'[Kr] 5s²',state:'Sólido',desc:'Arde con llama roja brillante. Usado en bengalas, fuegos artificiales y tubos de rayos catódicos.',ename:'Strontium',temp:'777°C',disc:'1790'},
+  {z:39,sym:'Y',name:'Itrio',mass:88.906,cat:'transi',per:5,grp:3,shells:[2,8,18,9,2],config:'[Kr] 4d¹ 5s²',state:'Sólido',desc:'Usado en fósforos de televisión, láseres de YAG y superconductores de alta temperatura.',ename:'Yttrium',temp:'1526°C',disc:'1794'},
+  {z:40,sym:'Zr',name:'Zirconio',mass:91.224,cat:'transi',per:5,grp:4,shells:[2,8,18,10,2],config:'[Kr] 4d² 5s²',state:'Sólido',desc:'Muy resistente a la corrosión. Usado en reactores nucleares y joyería (zirconia cúbica).',ename:'Zirconium',temp:'1855°C',disc:'1789'},
+  {z:41,sym:'Nb',name:'Niobio',mass:92.906,cat:'transi',per:5,grp:5,shells:[2,8,18,12,1],config:'[Kr] 4d⁴ 5s¹',state:'Sólido',desc:'Superconductor a bajas temperaturas. Usado en aceros especiales y aceleradores de partículas.',ename:'Niobium',temp:'2477°C',disc:'1801'},
+  {z:42,sym:'Mo',name:'Molibdeno',mass:95.96,cat:'transi',per:5,grp:6,shells:[2,8,18,13,1],config:'[Kr] 4d⁵ 5s¹',state:'Sólido',desc:'Alto punto de fusión. Usado en aceros especiales y como catalizador en refinerías.',ename:'Molybdenum',temp:'2623°C',disc:'1778'},
+  {z:43,sym:'Tc',name:'Tecnecio',mass:98,cat:'transi',per:5,grp:7,shells:[2,8,18,13,2],config:'[Kr] 4d⁵ 5s²',state:'Sólido',desc:'Primer elemento sintético. Usado en medicina nuclear como trazador radiactivo.',ename:'Technetium',temp:'2157°C',disc:'1937'},
+  {z:44,sym:'Ru',name:'Rutenio',mass:101.07,cat:'transi',per:5,grp:8,shells:[2,8,18,15,1],config:'[Kr] 4d⁷ 5s¹',state:'Sólido',desc:'Metal del platino. Usado en electrónica, catálisis y como endurecedor del platino.',ename:'Ruthenium',temp:'2334°C',disc:'1844'},
+  {z:45,sym:'Rh',name:'Rodio',mass:102.91,cat:'transi',per:5,grp:9,shells:[2,8,18,16,1],config:'[Kr] 4d⁸ 5s¹',state:'Sólido',desc:'Catalizador en convertidores catalíticos de automóviles. Uno de los metales más raros.',ename:'Rhodium',temp:'1964°C',disc:'1803'},
+  {z:46,sym:'Pd',name:'Paladio',mass:106.42,cat:'transi',per:5,grp:10,shells:[2,8,18,18,0],config:'[Kr] 4d¹⁰',state:'Sólido',desc:'Usado en convertidores catalíticos, joyería y almacenamiento de hidrógeno.',ename:'Palladium',temp:'1555°C',disc:'1803'},
+  {z:47,sym:'Ag',name:'Plata',mass:107.87,cat:'transi',per:5,grp:11,shells:[2,8,18,18,1],config:'[Kr] 4d¹⁰ 5s¹',state:'Sólido',desc:'El mejor conductor eléctrico y térmico. Usado en joyería, fotografía y electrónica.',ename:'Silver',temp:'962°C',disc:'Antigüedad'},
+  {z:48,sym:'Cd',name:'Cadmio',mass:112.41,cat:'transi',per:5,grp:12,shells:[2,8,18,18,2],config:'[Kr] 4d¹⁰ 5s²',state:'Sólido',desc:'Metal tóxico. Usado en baterías de níquel-cadmio y pigmentos amarillos.',ename:'Cadmium',temp:'321°C',disc:'1817'},
+  {z:49,sym:'In',name:'Indio',mass:114.82,cat:'posmet',per:5,grp:13,shells:[2,8,18,18,3],config:'[Kr] 4d¹⁰ 5s² 5p¹',state:'Sólido',desc:'Metal blando. Clave en pantallas táctiles como ITO (óxido de indio-estaño).',ename:'Indium',temp:'157°C',disc:'1863'},
+  {z:50,sym:'Sn',name:'Estaño',mass:118.71,cat:'posmet',per:5,grp:14,shells:[2,8,18,18,4],config:'[Kr] 4d¹⁰ 5s² 5p²',state:'Sólido',desc:'Conocido desde la antigüedad. Usado en soldaduras, bronce y latas de conserva.',ename:'Tin',temp:'232°C',disc:'Antigüedad'},
+  {z:51,sym:'Sb',name:'Antimonio',mass:121.76,cat:'semim',per:5,grp:15,shells:[2,8,18,18,5],config:'[Kr] 4d¹⁰ 5s² 5p³',state:'Sólido',desc:'Semimetal frágil. Usado en retardadores de llama y aleaciones para baterías de plomo.',ename:'Antimony',temp:'631°C',disc:'Antigüedad'},
+  {z:52,sym:'Te',name:'Teluro',mass:127.60,cat:'semim',per:5,grp:16,shells:[2,8,18,18,6],config:'[Kr] 4d¹⁰ 5s² 5p⁴',state:'Sólido',desc:'Semimetal raro. Usado en células fotovoltaicas de telururo de cadmio.',ename:'Tellurium',temp:'450°C',disc:'1782'},
+  {z:53,sym:'I',name:'Yodo',mass:126.90,cat:'haloge',per:5,grp:17,shells:[2,8,18,18,7],config:'[Kr] 4d¹⁰ 5s² 5p⁵',state:'Sólido',desc:'Halógeno esencial para la tiroides. Antiséptico y usado en fotografía analógica.',ename:'Iodine',temp:'184°C',disc:'1811'},
+  {z:54,sym:'Xe',name:'Xenón',mass:131.29,cat:'gasno',per:5,grp:18,shells:[2,8,18,18,8],config:'[Kr] 4d¹⁰ 5s² 5p⁶',state:'Gas',desc:'Gas noble usado en lámparas de flash, faros de xenón y propulsión iónica espacial.',ename:'Xenon',temp:'−108°C',disc:'1898'},
+  {z:55,sym:'Cs',name:'Cesio',mass:132.91,cat:'alcali',per:6,grp:1,shells:[2,8,18,18,8,1],config:'[Xe] 6s¹',state:'Sólido',desc:'Base de los relojes atómicos más precisos del mundo. Metal que se funde a 28°C.',ename:'Caesium',temp:'28°C',disc:'1860'},
+  {z:56,sym:'Ba',name:'Bario',mass:137.33,cat:'alcalt',per:6,grp:2,shells:[2,8,18,18,8,2],config:'[Xe] 6s²',state:'Sólido',desc:'Arde con llama verde. Usado en diagnóstico médico (papilla de bario) y fuegos artificiales.',ename:'Barium',temp:'727°C',disc:'1808'},
+  {z:57,sym:'La',name:'Lantano',mass:138.91,cat:'lanter',per:9,grp:3,shells:[2,8,18,18,9,2],config:'[Xe] 5d¹ 6s²',state:'Sólido',desc:'Primer lantánido. Usado en catalizadores de refinería de petróleo y vidrio óptico.',ename:'Lanthanum',temp:'920°C',disc:'1839'},
+  {z:58,sym:'Ce',name:'Cerio',mass:140.12,cat:'lanter',per:9,grp:4,shells:[2,8,18,19,9,2],config:'[Xe] 4f¹ 5d¹ 6s²',state:'Sólido',desc:'El lantánido más abundante. Usado en piedras de mechero, catalizadores y pantallas de colores.',ename:'Cerium',temp:'798°C',disc:'1803'},
+  {z:59,sym:'Pr',name:'Praseodimio',mass:140.91,cat:'lanter',per:9,grp:5,shells:[2,8,18,21,8,2],config:'[Xe] 4f³ 6s²',state:'Sólido',desc:'Usado en imanes de alta potencia, vidrios de soldadura y como colorante cerámico verde.',ename:'Praseodymium',temp:'931°C',disc:'1885'},
+  {z:60,sym:'Nd',name:'Neodimio',mass:144.24,cat:'lanter',per:9,grp:6,shells:[2,8,18,22,8,2],config:'[Xe] 4f⁴ 6s²',state:'Sólido',desc:'Base de los imanes permanentes más potentes (NdFeB). Esencial en motores eléctricos.',ename:'Neodymium',temp:'1024°C',disc:'1885'},
+  {z:61,sym:'Pm',name:'Prometio',mass:145,cat:'lanter',per:9,grp:7,shells:[2,8,18,23,8,2],config:'[Xe] 4f⁵ 6s²',state:'Sólido',desc:'Único lantánido sin isótopos estables. Usado como fuente radiactiva en marcapasos.',ename:'Promethium',temp:'1042°C',disc:'1945'},
+  {z:62,sym:'Sm',name:'Samario',mass:150.36,cat:'lanter',per:9,grp:8,shells:[2,8,18,24,8,2],config:'[Xe] 4f⁶ 6s²',state:'Sólido',desc:'Usado en imanes de samario-cobalto y como absorbente de neutrones en reactores nucleares.',ename:'Samarium',temp:'1072°C',disc:'1879'},
+  {z:63,sym:'Eu',name:'Europio',mass:151.96,cat:'lanter',per:9,grp:9,shells:[2,8,18,25,8,2],config:'[Xe] 4f⁷ 6s²',state:'Sólido',desc:'Fuerte fluorescencia. Usado en billetes de euro como elemento de seguridad y en pantallas de TV.',ename:'Europium',temp:'826°C',disc:'1901'},
+  {z:64,sym:'Gd',name:'Gadolinio',mass:157.25,cat:'lanter',per:9,grp:10,shells:[2,8,18,25,9,2],config:'[Xe] 4f⁷ 5d¹ 6s²',state:'Sólido',desc:'Propiedades magnéticas únicas. Usado como contraste en resonancias magnéticas (MRI).',ename:'Gadolinium',temp:'1312°C',disc:'1880'},
+  {z:65,sym:'Tb',name:'Terbio',mass:158.93,cat:'lanter',per:9,grp:11,shells:[2,8,18,27,8,2],config:'[Xe] 4f⁹ 6s²',state:'Sólido',desc:'Usado en fósforos verdes de pantallas, dispositivos magnéticos y sonar naval.',ename:'Terbium',temp:'1356°C',disc:'1843'},
+  {z:66,sym:'Dy',name:'Disprosio',mass:162.50,cat:'lanter',per:9,grp:12,shells:[2,8,18,28,8,2],config:'[Xe] 4f¹⁰ 6s²',state:'Sólido',desc:'Mejora el rendimiento de imanes de neodimio a altas temperaturas. Clave en vehículos eléctricos.',ename:'Dysprosium',temp:'1407°C',disc:'1886'},
+  {z:67,sym:'Ho',name:'Holmio',mass:164.93,cat:'lanter',per:9,grp:13,shells:[2,8,18,29,8,2],config:'[Xe] 4f¹¹ 6s²',state:'Sólido',desc:'El elemento con mayor momento magnético. Usado en imanes superconductores y láseres médicos.',ename:'Holmium',temp:'1461°C',disc:'1878'},
+  {z:68,sym:'Er',name:'Erbio',mass:167.26,cat:'lanter',per:9,grp:14,shells:[2,8,18,30,8,2],config:'[Xe] 4f¹² 6s²',state:'Sólido',desc:'Amplifica señales en fibras ópticas de comunicaciones. Da color rosa al vidrio.',ename:'Erbium',temp:'1529°C',disc:'1843'},
+  {z:69,sym:'Tm',name:'Tulio',mass:168.93,cat:'lanter',per:9,grp:15,shells:[2,8,18,31,8,2],config:'[Xe] 4f¹³ 6s²',state:'Sólido',desc:'El lantánido más raro en la naturaleza. Usado en láseres portátiles de rayos X.',ename:'Thulium',temp:'1545°C',disc:'1879'},
+  {z:70,sym:'Yb',name:'Iterbio',mass:173.05,cat:'lanter',per:9,grp:16,shells:[2,8,18,32,8,2],config:'[Xe] 4f¹⁴ 6s²',state:'Sólido',desc:'Usado en relojes atómicos de precisión y como dopante en fibras ópticas.',ename:'Ytterbium',temp:'819°C',disc:'1878'},
+  {z:71,sym:'Lu',name:'Lutecio',mass:174.97,cat:'lanter',per:9,grp:17,shells:[2,8,18,32,9,2],config:'[Xe] 4f¹⁴ 5d¹ 6s²',state:'Sólido',desc:'El lantánido más duro y denso. Usado en tomografía por emisión de positrones (PET).',ename:'Lutetium',temp:'1663°C',disc:'1906'},
+  {z:72,sym:'Hf',name:'Hafnio',mass:178.49,cat:'transi',per:6,grp:4,shells:[2,8,18,32,10,2],config:'[Xe] 4f¹⁴ 5d² 6s²',state:'Sólido',desc:'Excelente absorbedor de neutrones. Usado en barras de control de reactores nucleares.',ename:'Hafnium',temp:'2233°C',disc:'1923'},
+  {z:73,sym:'Ta',name:'Tántalo',mass:180.95,cat:'transi',per:6,grp:5,shells:[2,8,18,32,11,2],config:'[Xe] 4f¹⁴ 5d³ 6s²',state:'Sólido',desc:'Resistente a la corrosión. Clave en condensadores de electrónica y implantes médicos.',ename:'Tantalum',temp:'3017°C',disc:'1802'},
+  {z:74,sym:'W',name:'Wolframio',mass:183.84,cat:'transi',per:6,grp:6,shells:[2,8,18,32,12,2],config:'[Xe] 4f¹⁴ 5d⁴ 6s²',state:'Sólido',desc:'El metal con el punto de fusión más alto (3422°C). Usado en filamentos de bombillas y herramientas de corte.',ename:'Tungsten',temp:'3422°C',disc:'1783'},
+  {z:75,sym:'Re',name:'Renio',mass:186.21,cat:'transi',per:6,grp:7,shells:[2,8,18,32,13,2],config:'[Xe] 4f¹⁴ 5d⁵ 6s²',state:'Sólido',desc:'Segundo metal con mayor punto de fusión. Usado en motores a reacción y catalizadores.',ename:'Rhenium',temp:'3186°C',disc:'1925'},
+  {z:76,sym:'Os',name:'Osmio',mass:190.23,cat:'transi',per:6,grp:8,shells:[2,8,18,32,14,2],config:'[Xe] 4f¹⁴ 5d⁶ 6s²',state:'Sólido',desc:'El elemento más denso (22.59 g/cm³). Usado en puntas de bolígrafo y pivotes de instrumentos.',ename:'Osmium',temp:'3033°C',disc:'1803'},
+  {z:77,sym:'Ir',name:'Iridio',mass:192.22,cat:'transi',per:6,grp:9,shells:[2,8,18,32,15,2],config:'[Xe] 4f¹⁴ 5d⁷ 6s²',state:'Sólido',desc:'El metal más resistente a la corrosión. Evidencia del impacto que extinguió a los dinosaurios.',ename:'Iridium',temp:'2446°C',disc:'1803'},
+  {z:78,sym:'Pt',name:'Platino',mass:195.08,cat:'transi',per:6,grp:10,shells:[2,8,18,32,17,1],config:'[Xe] 4f¹⁴ 5d⁹ 6s¹',state:'Sólido',desc:'Metal noble y catalizador esencial. Usado en convertidores catalíticos, joyería y medicamentos contra el cáncer.',ename:'Platinum',temp:'1768°C',disc:'1735'},
+  {z:79,sym:'Au',name:'Oro',mass:196.97,cat:'transi',per:6,grp:11,shells:[2,8,18,32,18,1],config:'[Xe] 4f¹⁴ 5d¹⁰ 6s¹',state:'Sólido',desc:'Símbolo de riqueza desde la antigüedad. Excelente conductor inoxidable, base de contactos electrónicos.',ename:'Gold',temp:'1064°C',disc:'Antigüedad'},
+  {z:80,sym:'Hg',name:'Mercurio',mass:200.59,cat:'transi',per:6,grp:12,shells:[2,8,18,32,18,2],config:'[Xe] 4f¹⁴ 5d¹⁰ 6s²',state:'Líquido',desc:'El único metal líquido a temperatura ambiente. Usado en termómetros, aunque muy tóxico.',ename:'Mercury',temp:'357°C',disc:'Antigüedad'},
+  {z:81,sym:'Tl',name:'Talio',mass:204.38,cat:'posmet',per:6,grp:13,shells:[2,8,18,32,18,3],config:'[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p¹',state:'Sólido',desc:'Metal tóxico. Usado en semiconductores, cristales especiales y como veneno para roedores.',ename:'Thallium',temp:'304°C',disc:'1861'},
+  {z:82,sym:'Pb',name:'Plomo',mass:207.2,cat:'posmet',per:6,grp:14,shells:[2,8,18,32,18,4],config:'[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p²',state:'Sólido',desc:'Metal denso y maleable. Usado en baterías de plomo-ácido y como escudo contra radiación.',ename:'Lead',temp:'328°C',disc:'Antigüedad'},
+  {z:83,sym:'Bi',name:'Bismuto',mass:208.98,cat:'posmet',per:6,grp:15,shells:[2,8,18,32,18,5],config:'[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p³',state:'Sólido',desc:'El elemento más diamagnético. Componente del Pepto-Bismol y sustituto del plomo.',ename:'Bismuth',temp:'271°C',disc:'1753'},
+  {z:84,sym:'Po',name:'Polonio',mass:209,cat:'semim',per:6,grp:16,shells:[2,8,18,32,18,6],config:'[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁴',state:'Sólido',desc:'Radiactivo y extremadamente tóxico. Descubierto por Marie Curie. Usado en generadores termoeléctricos de radioisótopos.',ename:'Polonium',temp:'254°C',disc:'1898'},
+  {z:85,sym:'At',name:'Astato',mass:210,cat:'haloge',per:6,grp:17,shells:[2,8,18,32,18,7],config:'[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁵',state:'Sólido',desc:'El elemento natural más escaso en la Tierra. Prometedor en radioterapia contra el cáncer.',ename:'Astatine',temp:'337°C',disc:'1940'},
+  {z:86,sym:'Rn',name:'Radón',mass:222,cat:'gasno',per:6,grp:18,shells:[2,8,18,32,18,8],config:'[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁶',state:'Gas',desc:'Gas noble radiactivo. Se acumula en sótanos y es la segunda causa de cáncer de pulmón.',ename:'Radon',temp:'−62°C',disc:'1900'},
+  {z:87,sym:'Fr',name:'Francio',mass:223,cat:'alcali',per:7,grp:1,shells:[2,8,18,32,18,8,1],config:'[Rn] 7s¹',state:'Sólido',desc:'El segundo elemento más raro en la naturaleza. Extremadamente radiactivo y de vida muy corta.',ename:'Francium',temp:'677°C',disc:'1939'},
+  {z:88,sym:'Ra',name:'Radio',mass:226,cat:'alcalt',per:7,grp:2,shells:[2,8,18,32,18,8,2],config:'[Rn] 7s²',state:'Sólido',desc:'Radiactivo con brillo azulado. Descubierto por Marie y Pierre Curie. Fue usado en pinturas luminosas.',ename:'Radium',temp:'700°C',disc:'1898'},
+  {z:89,sym:'Ac',name:'Actinio',mass:227,cat:'actini',per:10,grp:3,shells:[2,8,18,32,18,9,2],config:'[Rn] 6d¹ 7s²',state:'Sólido',desc:'Primer actínido. Radiactivo y brillante en la oscuridad por ionización del aire.',ename:'Actinium',temp:'1051°C',disc:'1899'},
+  {z:90,sym:'Th',name:'Torio',mass:232.04,cat:'actini',per:10,grp:4,shells:[2,8,18,32,18,10,2],config:'[Rn] 6d² 7s²',state:'Sólido',desc:'Combustible nuclear potencial. Más abundante que el uranio y con menos residuos radiactivos.',ename:'Thorium',temp:'1750°C',disc:'1829'},
+  {z:91,sym:'Pa',name:'Protactinio',mass:231.04,cat:'actini',per:10,grp:5,shells:[2,8,18,32,20,9,2],config:'[Rn] 5f² 6d¹ 7s²',state:'Sólido',desc:'Actínido radiactivo. Se forma en reactores nucleares como producto intermedio del torio.',ename:'Protactinium',temp:'1568°C',disc:'1913'},
+  {z:92,sym:'U',name:'Uranio',mass:238.03,cat:'actini',per:10,grp:6,shells:[2,8,18,32,21,9,2],config:'[Rn] 5f³ 6d¹ 7s²',state:'Sólido',desc:'Combustible de reactores nucleares y armas atómicas. El elemento natural más pesado usado en fisión.',ename:'Uranium',temp:'4131°C',disc:'1789'},
+  {z:93,sym:'Np',name:'Neptunio',mass:237,cat:'actini',per:10,grp:7,shells:[2,8,18,32,22,9,2],config:'[Rn] 5f⁴ 6d¹ 7s²',state:'Sólido',desc:'Primer elemento transuránico sintético. Se forma en reactores nucleares al irradiar uranio.',ename:'Neptunium',temp:'4000°C',disc:'1940'},
+  {z:94,sym:'Pu',name:'Plutonio',mass:244,cat:'actini',per:10,grp:8,shells:[2,8,18,32,24,8,2],config:'[Rn] 5f⁶ 7s²',state:'Sólido',desc:'Combustible de armas nucleares y generadores de energía espaciales (RTG).',ename:'Plutonium',temp:'3228°C',disc:'1940'},
+  {z:95,sym:'Am',name:'Americio',mass:243,cat:'actini',per:10,grp:9,shells:[2,8,18,32,25,8,2],config:'[Rn] 5f⁷ 7s²',state:'Sólido',desc:'Usado en detectores de humo domésticos. Sintetizado en reactores nucleares.',ename:'Americium',temp:'2011°C',disc:'1944'},
+  {z:96,sym:'Cm',name:'Curio',mass:247,cat:'actini',per:10,grp:10,shells:[2,8,18,32,25,9,2],config:'[Rn] 5f⁷ 6d¹ 7s²',state:'Sólido',desc:'Nombrado en honor a Marie y Pierre Curie. Fuente de energía en misiones espaciales.',ename:'Curium',temp:'3110°C',disc:'1944'},
+  {z:97,sym:'Bk',name:'Berkelio',mass:247,cat:'actini',per:10,grp:11,shells:[2,8,18,32,27,8,2],config:'[Rn] 5f⁹ 7s²',state:'Sólido',desc:'Sintetizado en el laboratorio. Se usa para sintetizar elementos aún más pesados como el Ts.',ename:'Berkelium',temp:'986°C',disc:'1949'},
+  {z:98,sym:'Cf',name:'Californio',mass:251,cat:'actini',per:10,grp:12,shells:[2,8,18,32,28,8,2],config:'[Rn] 5f¹⁰ 7s²',state:'Sólido',desc:'Emisor de neutrones. Usado para iniciar reactores nucleares y en análisis de capas petrolíferas.',ename:'Californium',temp:'900°C',disc:'1950'},
+  {z:99,sym:'Es',name:'Einsteinio',mass:252,cat:'actini',per:10,grp:13,shells:[2,8,18,32,29,8,2],config:'[Rn] 5f¹¹ 7s²',state:'Sólido',desc:'Nombrado en honor a Albert Einstein. Descubierto en los residuos de la primera bomba de hidrógeno.',ename:'Einsteinium',temp:'860°C',disc:'1952'},
+  {z:100,sym:'Fm',name:'Fermio',mass:257,cat:'actini',per:10,grp:14,shells:[2,8,18,32,30,8,2],config:'[Rn] 5f¹² 7s²',state:'Sólido',desc:'Nombrado en honor a Enrico Fermi. Solo cantidades microscópicas han sido producidas.',ename:'Fermium',temp:'1527°C',disc:'1952'},
+  {z:101,sym:'Md',name:'Mendelevio',mass:258,cat:'actini',per:10,grp:15,shells:[2,8,18,32,31,8,2],config:'[Rn] 5f¹³ 7s²',state:'Sólido',desc:'Nombrado en honor a Dmitri Mendeléyev, creador de la tabla periódica.',ename:'Mendelevium',temp:'827°C',disc:'1955'},
+  {z:102,sym:'No',name:'Nobelio',mass:259,cat:'actini',per:10,grp:16,shells:[2,8,18,32,32,8,2],config:'[Rn] 5f¹⁴ 7s²',state:'Sólido',desc:'Nombrado en honor a Alfred Nobel. Solo átomos individuales han sido observados.',ename:'Nobelium',temp:'827°C',disc:'1958'},
+  {z:103,sym:'Lr',name:'Laurencio',mass:266,cat:'actini',per:10,grp:17,shells:[2,8,18,32,32,8,3],config:'[Rn] 5f¹⁴ 7s² 7p¹',state:'Sólido',desc:'Último actínido. Solo átomos individuales han sido producidos en laboratorio.',ename:'Lawrencium',temp:'1627°C',disc:'1961'},
+  {z:104,sym:'Rf',name:'Rutherfordio',mass:267,cat:'transi',per:7,grp:4,shells:[2,8,18,32,32,10,2],config:'[Rn] 5f¹⁴ 6d² 7s²',state:'Sólido',desc:'Nombrado en honor a Ernest Rutherford. Solo átomos individuales han sido sintetizados.',ename:'Rutherfordium',temp:'5500°C',disc:'1969'},
+  {z:105,sym:'Db',name:'Dubnio',mass:268,cat:'transi',per:7,grp:5,shells:[2,8,18,32,32,11,2],config:'[Rn] 5f¹⁴ 6d³ 7s²',state:'Sólido',desc:'Elemento sintético transactínido. Solo trazas han sido producidas en aceleradores de partículas.',ename:'Dubnium',temp:'-',disc:'1970'},
+  {z:106,sym:'Sg',name:'Seaborgio',mass:271,cat:'transi',per:7,grp:6,shells:[2,8,18,32,32,12,2],config:'[Rn] 5f¹⁴ 6d⁴ 7s²',state:'Sólido',desc:'Nombrado en honor a Glenn T. Seaborg. Elemento superpesado sintético.',ename:'Seaborgium',temp:'-',disc:'1974'},
+  {z:107,sym:'Bh',name:'Bohrio',mass:270,cat:'transi',per:7,grp:7,shells:[2,8,18,32,32,13,2],config:'[Rn] 5f¹⁴ 6d⁵ 7s²',state:'Sólido',desc:'Nombrado en honor a Niels Bohr. Elemento sintético de muy corta vida media.',ename:'Bohrium',temp:'-',disc:'1981'},
+  {z:108,sym:'Hs',name:'Hasio',mass:277,cat:'transi',per:7,grp:8,shells:[2,8,18,32,32,14,2],config:'[Rn] 5f¹⁴ 6d⁶ 7s²',state:'Sólido',desc:'Nombrado por el estado de Hesse en Alemania. Elemento superpesado con vida media de segundos.',ename:'Hassium',temp:'-',disc:'1984'},
+  {z:109,sym:'Mt',name:'Meitnerio',mass:278,cat:'transi',per:7,grp:9,shells:[2,8,18,32,32,15,2],config:'[Rn] 5f¹⁴ 6d⁷ 7s²',state:'Sólido',desc:'Nombrado en honor a Lise Meitner, física que contribuyó al descubrimiento de la fisión nuclear.',ename:'Meitnerium',temp:'-',disc:'1982'},
+  {z:110,sym:'Ds',name:'Darmstadtio',mass:281,cat:'transi',per:7,grp:10,shells:[2,8,18,32,32,16,2],config:'[Rn] 5f¹⁴ 6d⁸ 7s²',state:'Sólido',desc:'Nombrado por la ciudad de Darmstadt, Alemania. Elemento superpesado sintético.',ename:'Darmstadtium',temp:'-',disc:'1994'},
+  {z:111,sym:'Rg',name:'Roentgenio',mass:282,cat:'transi',per:7,grp:11,shells:[2,8,18,32,32,17,2],config:'[Rn] 5f¹⁴ 6d⁹ 7s²',state:'Sólido',desc:'Nombrado en honor a Wilhelm Röntgen, descubridor de los rayos X.',ename:'Roentgenium',temp:'-',disc:'1994'},
+  {z:112,sym:'Cn',name:'Copernicio',mass:285,cat:'transi',per:7,grp:12,shells:[2,8,18,32,32,18,2],config:'[Rn] 5f¹⁴ 6d¹⁰ 7s²',state:'Gas',desc:'Nombrado en honor a Nicolás Copérnico. Se predice que es gaseoso a temperatura ambiente.',ename:'Copernicium',temp:'-',disc:'1996'},
+  {z:113,sym:'Nh',name:'Nihonio',mass:286,cat:'posmet',per:7,grp:13,shells:[2,8,18,32,32,18,3],config:'[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p¹',state:'Sólido',desc:'Primer elemento descubierto en Asia (Japón). Nombrado en honor a Nihon (Japón).',ename:'Nihonium',temp:'-',disc:'2004'},
+  {z:114,sym:'Fl',name:'Flerovio',mass:289,cat:'posmet',per:7,grp:14,shells:[2,8,18,32,32,18,4],config:'[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p²',state:'Sólido',desc:'Nombrado en honor al físico Georgiy Flerov. Podría ser gaseoso a temperatura ambiente.',ename:'Flerovium',temp:'-',disc:'1999'},
+  {z:115,sym:'Mc',name:'Moscovio',mass:290,cat:'posmet',per:7,grp:15,shells:[2,8,18,32,32,18,5],config:'[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p³',state:'Sólido',desc:'Nombrado en honor a la región de Moscú. Elemento superpesado sintético.',ename:'Moscovium',temp:'-',disc:'2003'},
+  {z:116,sym:'Lv',name:'Livermorio',mass:293,cat:'posmet',per:7,grp:16,shells:[2,8,18,32,32,18,6],config:'[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁴',state:'Sólido',desc:'Nombrado en honor al Laboratorio Nacional Lawrence Livermore en California.',ename:'Livermorium',temp:'-',disc:'2000'},
+  {z:117,sym:'Ts',name:'Teneso',mass:294,cat:'haloge',per:7,grp:17,shells:[2,8,18,32,32,18,7],config:'[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁵',state:'Sólido',desc:'Nombrado en honor al estado de Tennessee. El penúltimo elemento de la tabla periódica actual.',ename:'Tennessine',temp:'-',disc:'2010'},
+  {z:118,sym:'Og',name:'Oganesón',mass:294,cat:'gasno',per:7,grp:18,shells:[2,8,18,32,32,18,8],config:'[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁶',state:'Gas',desc:'El elemento más pesado conocido. Nombrado en honor al físico Yuri Oganessian.',ename:'Oganesson',temp:'-',disc:'2002'},
+];
+
+const elemMap = {};
+ELEMENTS.forEach(e => elemMap[e.z] = e);
+
+// Grid positions [period, group] — special for lanthanides/actinides
+const GRID = {};
+ELEMENTS.forEach(e => {
+  if(e.cat === 'lanter') GRID[e.z] = {row: e.per, col: e.z - 57 + 4};
+  else if(e.cat === 'actini') GRID[e.z] = {row: e.per, col: e.z - 89 + 4};
+  else GRID[e.z] = {row: e.per, col: e.grp};
+});
+
+function buildLegend() {
+  const leg = document.getElementById('legend');
+  const colors = {
+    alcali:'#ffb74d', alcalt:'#ffd54f', transi:'#4dd0e1',
+    posmet:'#69f0ae', semim:'#81c784', nomet:'#4fc3f7',
+    haloge:'#fff176', gasno:'#ce93d8', lanter:'#b39ddb', actini:'#f48fb1'
+  };
+  Object.entries(CATEGORIES).forEach(([k,v]) => {
+    const d = document.createElement('div');
+    d.className = 'leg-item';
+    d.innerHTML = `<div class="leg-dot" style="background:${colors[k]}"></div>${v.label}`;
+    leg.appendChild(d);
+  });
+}
+
+function buildTable() {
+  const table = document.getElementById('periodicTable');
+  // 10 rows: periods 1-7, separator, lanthanides row, actinides row
+  const rows = 10;
+  // 18 cols
+
+  // Build a 10×18 grid
+  const grid = Array.from({length:10}, () => Array(18).fill(null));
+
+  ELEMENTS.forEach(e => {
+    const pos = GRID[e.z];
+    let row = pos.row - 1;
+    let col = pos.col - 1;
+    if(e.cat === 'lanter') row = 8;
+    else if(e.cat === 'actini') row = 9;
+    // shift rows 6,7 down 1 for the separator
+    if(row >= 6 && e.cat !== 'lanter' && e.cat !== 'actini') row++;
+    grid[row][col] = e;
+  });
+
+  // Render
+  for(let r = 0; r < 10; r++) {
+    for(let c = 0; c < 18; c++) {
+      const e = grid[r][c];
+      const div = document.createElement('div');
+      if(r === 7) {
+        // separator row
+        if(c === 0) {
+          div.style.gridColumn = '1 / -1';
+          div.style.height = '10px';
+          div.style.background = 'transparent';
+          table.appendChild(div);
+          break;
+        }
+        continue;
+      }
+      if(!e) {
+        // Check if this is the La/Ac reference cell
+        div.className = 'cell empty';
+        if(r === 5 && c === 2) {
+          div.className = 'cell lanthanide-ref';
+          div.style.fontSize = '8px';
+          div.style.color = 'var(--muted)';
+          div.innerHTML = '57–71<br>La–Lu';
+        } else if(r === 6 && c === 2) {
+          div.className = 'cell actinide-ref';
+          div.style.fontSize = '8px';
+          div.style.color = 'var(--muted)';
+          div.innerHTML = '89–103<br>Ac–Lr';
+        }
+      } else {
+        const cat = CATEGORIES[e.cat];
+        div.className = `cell ${cat.cls}`;
+        div.innerHTML = `<span class="num">${e.z}</span><span class="sym">${e.sym}</span><span class="nam">${e.name}</span>`;
+        div.title = e.name;
+        div.onclick = () => selectElement(e.z);
+      }
+      table.appendChild(div);
+    }
+  }
+}
+
+let animFrame;
+function selectElement(z) {
+  const e = elemMap[z];
+  if(!e) return;
+
+  document.querySelectorAll('.cell.active').forEach(c => c.classList.remove('active'));
+  // find and activate clicked cell — match by name in title
+  document.querySelectorAll('.cell').forEach(c => {
+    if(c.title === e.name) c.classList.add('active');
+  });
+
+  document.getElementById('placeholder').style.display = 'none';
+  const info = document.getElementById('infoContent');
+  info.classList.add('show');
+
+  const cat = CATEGORIES[e.cat];
+  // Header card
+  const bigCard = document.getElementById('iBigCard');
+  bigCard.className = `elem-big-sym ${cat.cls}`;
+  document.getElementById('iNum').textContent = e.z;
+  document.getElementById('iSym').textContent = e.sym;
+  document.getElementById('iMass').textContent = e.mass + ' u';
+  document.getElementById('iName').textContent = e.name;
+  document.getElementById('iCat').textContent = cat.label + ' · Período ' + (e.per <= 7 ? e.per : (e.cat==='lanter'?6:7));
+  document.getElementById('iDesc').textContent = e.desc;
+
+  // Stats
+  const neutrons = Math.round(e.mass) - e.z;
+  document.getElementById('sProton').textContent = e.z;
+  document.getElementById('sNeutron').textContent = neutrons > 0 ? neutrons : '—';
+  document.getElementById('sElectron').textContent = e.z;
+  document.getElementById('sMass').textContent = e.mass + ' u';
+
+  // Config
+  document.getElementById('iConfig').textContent = e.config;
+
+  // Shells info
+  const si = document.getElementById('shellsInfo');
+  si.innerHTML = e.shells.map((n,i) => `<div class="shell-badge">Capa ${i+1}: ${n}e⁻</div>`).join('');
+
+  // Props
+  const pl = document.getElementById('propsList');
+  pl.innerHTML = [
+    ['Estado (25°C)', e.state],
+    ['Punto de ebullición', e.temp],
+    ['Descubierto', e.disc],
+    ['Nombre en inglés', e.ename],
+    ['Número atómico', e.z],
+  ].map(([k,v]) => `<div class="prop-row"><span class="prop-key">${k}</span><span class="prop-val">${v}</span></div>`).join('');
+
+  // Draw atom
+  drawAtom(e);
+}
+
+function drawAtom(e) {
+  if(animFrame) cancelAnimationFrame(animFrame);
+  const canvas = document.getElementById('atomCanvas');
+  const wrap = canvas.parentElement;
+  const W = wrap.clientWidth || 280;
+  const H = Math.round(W * 0.7);
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  const shells = e.shells;
+  const cx = W/2, cy = H/2;
+  const maxR = Math.min(cx, cy) * 0.88;
+  const minR = maxR * 0.12;
+  const radii = shells.map((_, i) => minR + (maxR - minR) * ((i+1)/shells.length));
+
+  // Electron angles — animated
+  let angles = shells.map(n => Array.from({length:n}, (_,i) => (2*Math.PI*i/n)));
+  let t = 0;
+  const speeds = [0.012, 0.009, 0.007, 0.005, 0.004, 0.003, 0.002];
+
+  // Category color
+  const catColors = {
+    alcali:'#ffb74d', alcalt:'#ffd54f', transi:'#4dd0e1',
+    posmet:'#69f0ae', semim:'#81c784', nomet:'#4fc3f7',
+    haloge:'#fff176', gasno:'#ce93d8', lanter:'#b39ddb', actini:'#f48fb1'
+  };
+  const color = catColors[e.cat] || '#4fc3f7';
+
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    // BG
+    ctx.fillStyle = '#060b18';
+    ctx.fillRect(0,0,W,H);
+
+    // Orbits
+    shells.forEach((_, i) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radii[i], 0, 2*Math.PI);
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    });
+
+    // Nucleus
+    const nucR = Math.max(6, minR * 0.85);
+    const grd = ctx.createRadialGradient(cx-nucR*0.3, cy-nucR*0.3, 0, cx, cy, nucR);
+    grd.addColorStop(0, color);
+    grd.addColorStop(1, color+'66');
+    ctx.beginPath();
+    ctx.arc(cx, cy, nucR, 0, 2*Math.PI);
+    ctx.fillStyle = grd;
+    ctx.fill();
+
+    // Nucleus label
+    ctx.fillStyle = '#000a';
+    ctx.font = `bold ${Math.max(7,nucR*0.6)}px 'Space Mono', monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(e.sym, cx, cy);
+
+    // Electrons
+    shells.forEach((n, i) => {
+      const r = radii[i];
+      const spd = speeds[i] || 0.001;
+      for(let j = 0; j < n; j++) {
+        const a = angles[i][j] + t * spd * (i%2===0?1:-1);
+        const ex = cx + r * Math.cos(a);
+        const ey = cy + r * Math.sin(a);
+        // glow
+        ctx.beginPath();
+        ctx.arc(ex, ey, 4, 0, 2*Math.PI);
+        ctx.fillStyle = color + '33';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ex, ey, 2.5, 0, 2*Math.PI);
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+    });
+
+    t++;
+    animFrame = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+buildLegend();
+buildTable();
+</script>
+</body>
+</html>
